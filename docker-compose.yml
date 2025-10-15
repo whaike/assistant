@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: life-assistant-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./server/storage:/root/storage
+      - ./server/logs:/root/logs
+      - ./server/uploads:/root/uploads
+      - ./server/backups:/root/backups
+      - ./server/config:/root/config
+    environment:
+      - GIN_MODE=release
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    networks:
+      - life-assistant-network
+
+networks:
+  life-assistant-network:
+    driver: bridge
+

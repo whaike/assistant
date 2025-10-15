@@ -1,0 +1,444 @@
+/**
+ * 全局样式入口文件
+ */
+
+// 导入变量
+@import './variables.scss';
+
+// 导入动画
+@import './animations.scss';
+
+// 导入工具类
+@import './utilities.scss';
+
+// 全局重置样式
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: $bg-color-grey;
+  color: $text-color;
+  font-size: $font-size-base;
+  line-height: 1.5;
+}
+
+// 禁用点击高亮
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+// 链接样式
+a {
+  color: $primary-color;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: darken($primary-color, 10%);
+  }
+
+  &:active {
+    color: darken($primary-color, 15%);
+  }
+}
+
+// 按钮样式
+button {
+  font-family: inherit;
+  outline: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+// 输入框样式
+input,
+textarea,
+select {
+  font-family: inherit;
+  outline: none;
+}
+
+// 图片样式
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+// 列表样式
+ul,
+ol {
+  list-style: none;
+}
+
+// 标题样式
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: $bg-color-grey;
+}
+
+::-webkit-scrollbar-thumb {
+  background: darken($bg-color-grey, 20%);
+  border-radius: 3px;
+
+  &:hover {
+    background: darken($bg-color-grey, 30%);
+  }
+}
+
+// 选择文本样式
+::selection {
+  background: rgba($primary-color, 0.2);
+  color: $text-color;
+}
+
+// 占位符样式
+::-webkit-input-placeholder {
+  color: $text-color-placeholder;
+}
+
+::-moz-placeholder {
+  color: $text-color-placeholder;
+}
+
+:-ms-input-placeholder {
+  color: $text-color-placeholder;
+}
+
+// 移动端适配
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+// 通用卡片样式
+.card {
+  background-color: $card-bg;
+  border-radius: $border-radius-base;
+  box-shadow: $shadow-sm;
+  padding: $spacing-md;
+  transition: all 0.2s ease;
+
+  &:hover {
+    box-shadow: $shadow-base;
+  }
+
+  &.card-interactive {
+    cursor: pointer;
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+}
+
+// 通用容器样式
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 $spacing-md;
+}
+
+// 页面布局
+.page {
+  min-height: 100vh;
+  padding: $spacing-md;
+  padding-bottom: calc(#{$tabbar-height} + #{$spacing-md});
+}
+
+// 页面标题
+.page-header {
+  margin-bottom: $spacing-lg;
+
+  h1 {
+    font-size: $font-size-xl;
+    color: $text-color;
+    margin-bottom: $spacing-xs;
+  }
+
+  p {
+    font-size: $font-size-sm;
+    color: $text-color-grey;
+  }
+}
+
+// 表单样式
+.form-group {
+  margin-bottom: $spacing-md;
+
+  label {
+    display: block;
+    font-size: $font-size-sm;
+    color: $text-color;
+    margin-bottom: $spacing-xs;
+    font-weight: 500;
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    padding: $spacing-sm;
+    border: 1px solid $border-color;
+    border-radius: $border-radius-sm;
+    font-size: $font-size-base;
+    background-color: $bg-color;
+    color: $text-color;
+    transition: border-color 0.2s ease;
+
+    &:focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba($primary-color, 0.2);
+    }
+
+    &:disabled {
+      background-color: $bg-color-grey;
+      color: $text-color-grey;
+      cursor: not-allowed;
+    }
+
+    &.error {
+      border-color: $danger-color;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .form-error {
+    font-size: $font-size-xs;
+    color: $danger-color;
+    margin-top: $spacing-xs;
+  }
+
+  .form-hint {
+    font-size: $font-size-xs;
+    color: $text-color-grey;
+    margin-top: $spacing-xs;
+  }
+}
+
+// 按钮样式
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-sm $spacing-md;
+  border: none;
+  border-radius: $border-radius-base;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  gap: $spacing-xs;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+
+    &:active {
+      transform: none;
+    }
+  }
+
+  // 按钮尺寸
+  &.btn-sm {
+    padding: 6px 12px;
+    font-size: $font-size-xs;
+  }
+
+  &.btn-lg {
+    padding: 12px 24px;
+    font-size: $font-size-base;
+  }
+
+  // 按钮类型
+  &.btn-primary {
+    background-color: $primary-color;
+    color: white;
+
+    &:hover:not(:disabled) {
+      background-color: darken($primary-color, 5%);
+    }
+  }
+
+  &.btn-success {
+    background-color: $success-color;
+    color: white;
+
+    &:hover:not(:disabled) {
+      background-color: darken($success-color, 5%);
+    }
+  }
+
+  &.btn-warning {
+    background-color: $warning-color;
+    color: white;
+
+    &:hover:not(:disabled) {
+      background-color: darken($warning-color, 5%);
+    }
+  }
+
+  &.btn-danger {
+    background-color: $danger-color;
+    color: white;
+
+    &:hover:not(:disabled) {
+      background-color: darken($danger-color, 5%);
+    }
+  }
+
+  &.btn-secondary {
+    background-color: $bg-color-grey;
+    color: $text-color;
+
+    &:hover:not(:disabled) {
+      background-color: darken($bg-color-grey, 5%);
+    }
+  }
+
+  &.btn-outline {
+    background-color: transparent;
+    border: 1px solid $primary-color;
+    color: $primary-color;
+
+    &:hover:not(:disabled) {
+      background-color: $primary-color;
+      color: white;
+    }
+  }
+
+  &.btn-text {
+    background-color: transparent;
+    color: $primary-color;
+    padding: $spacing-xs $spacing-sm;
+
+    &:hover:not(:disabled) {
+      background-color: rgba($primary-color, 0.1);
+    }
+  }
+
+  &.btn-block {
+    width: 100%;
+  }
+}
+
+// Badge徽章
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: $font-size-xs;
+  font-weight: 600;
+  line-height: 1;
+
+  &.badge-primary {
+    background-color: rgba($primary-color, 0.1);
+    color: $primary-color;
+  }
+
+  &.badge-success {
+    background-color: rgba($success-color, 0.1);
+    color: $success-color;
+  }
+
+  &.badge-warning {
+    background-color: rgba($warning-color, 0.1);
+    color: $warning-color;
+  }
+
+  &.badge-danger {
+    background-color: rgba($danger-color, 0.1);
+    color: $danger-color;
+  }
+}
+
+// Toast提示
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $border-radius-base;
+  font-size: $font-size-sm;
+  z-index: 9999;
+  animation: fadeInDown 0.3s ease-out;
+  box-shadow: $shadow-lg;
+
+  &.toast-success {
+    background-color: rgba($success-color, 0.9);
+  }
+
+  &.toast-error {
+    background-color: rgba($danger-color, 0.9);
+  }
+
+  &.toast-warning {
+    background-color: rgba($warning-color, 0.9);
+  }
+}
+
+// 分割线
+.divider {
+  height: 1px;
+  background-color: $border-color;
+  margin: $spacing-md 0;
+
+  &.divider-vertical {
+    width: 1px;
+    height: auto;
+    margin: 0 $spacing-md;
+  }
+}
+
+// 响应式助手
+@media (max-width: 768px) {
+  .container {
+    padding: 0 $spacing-sm;
+  }
+
+  .page {
+    padding: $spacing-sm;
+  }
+
+  .card {
+    padding: $spacing-sm;
+  }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>语音识别修复测试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🎤 语音识别修复测试</h1>
+  
+  <div class="section">
+    <h2>❌ 修复的问题</h2>
+    <div class="error">
+      <ol>
+        <li><strong>recognition has already started 错误</strong> - 重复启动语音识别</li>
+        <li><strong>金额没有自动填充</strong> - 语音识别成功但金额提取失败</li>
+        <li><strong>金额提取模式单一</strong> - 只支持"25元"格式</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>✅ 修复内容</h2>
+    <div class="success">
+      <h3>1. 修复重复启动错误</h3>
+      <pre>
+// 修复前
+const startRecording = () => {
+  if (recognition.value) {
+    isRecording.value = true
+    recognition.value.start()  // 可能重复启动
+  }
+}
+
+// 修复后
+const startRecording = () => {
+  if (recognition.value && !isRecording.value) {  // 添加状态检查
+    try {
+      isRecording.value = true
+      recognition.value.start()
+    } catch (error) {
+      console.error('启动录音失败:', error)
+      isRecording.value = false
+    }
+  }
+}
+      </pre>
+
+      <h3>2. 增强金额提取模式</h3>
+      <pre>
+// 修复前 - 只支持一种格式
+const amountMatch = transcript.match(/(\d+(?:\.\d{1,2})?)\s*元/)
+
+// 修复后 - 支持多种格式
+const amountPatterns = [
+  /(\d+(?:\.\d{1,2})?)\s*元/,           // "25元"
+  /(\d+(?:\.\d{1,2})?)\s*块/,           // "25块"
+  /花了(\d+(?:\.\d{1,2})?)/,           // "花了25"
+  /(\d+(?:\.\d{1,2})?)\s*块钱/,         // "25块钱"
+  /消费(\d+(?:\.\d{1,2})?)/,           // "消费25"
+  /支付(\d+(?:\.\d{1,2})?)/,           // "支付25"
+  /(\d+(?:\.\d{1,2})?)/                // 纯数字
+]
+      </pre>
+
+      <h3>3. 增强调试信息</h3>
+      <pre>
+// 添加详细的控制台日志
+console.log('语音识别结果:', transcript)
+console.log('提取到金额:', extractedAmount.value)
+console.log('语音确认 - 设置金额:', amount.value)
+      </pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🎯 测试语音识别</h2>
+    <button onclick="testVoiceRecognition()">🎤 测试语音识别</button>
+    <div id="voiceResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>📋 测试用例</h2>
+    <div class="success">
+      <h3>建议的测试语音内容：</h3>
+      <ul>
+        <li><strong>"午餐花了25元"</strong> - 应该提取到 25</li>
+        <li><strong>"买咖啡花了18块"</strong> - 应该提取到 18</li>
+        <li><strong>"消费了36块钱"</strong> - 应该提取到 36</li>
+        <li><strong>"支付42"</strong> - 应该提取到 42</li>
+        <li><strong>"花了12.5元"</strong> - 应该提取到 12.5</li>
+        <li><strong>"买书花了28.8块"</strong> - 应该提取到 28.8</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🔧 验证步骤</h2>
+    <div class="success">
+      <ol>
+        <li><strong>访问记账页面：</strong> http://localhost:5173/#/add</li>
+        <li><strong>切换到语音输入：</strong> 点击"🎤 语音输入"标签</li>
+        <li><strong>测试录音：</strong> 点击"🎤 点击开始录音"</li>
+        <li><strong>说测试内容：</strong> 例如"午餐花了25元"</li>
+        <li><strong>停止录音：</strong> 点击"⏹️ 点击停止录音"</li>
+        <li><strong>确认结果：</strong> 点击"确认"按钮</li>
+        <li><strong>检查金额：</strong> 确认金额是否正确填充</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>📝 调试信息</h2>
+    <div class="success">
+      <p><strong>在浏览器Console中查看：</strong></p>
+      <ul>
+        <li>语音识别结果</li>
+        <li>提取到的金额</li>
+        <li>确认时的金额设置</li>
+        <li>canSubmit检查结果</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    function testVoiceRecognition() {
+      const el = document.getElementById('voiceResult');
+      el.innerHTML = '<div class="warning">⏳ 测试中...</div>';
+      
+      // 检查浏览器支持
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        el.innerHTML = `
+          <div class="success">
+            ✅ 浏览器支持语音识别<br>
+            <strong>下一步：</strong> 请在记账页面测试语音功能
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="error">
+            ❌ 浏览器不支持语音识别<br>
+            <strong>建议：</strong> 使用Chrome或Edge浏览器
+          </div>
+        `;
+      }
+    }
+
+    // 页面加载时自动测试
+    window.onload = () => {
+      testVoiceRecognition();
+    };
+  </script>
+</body>
+</html>

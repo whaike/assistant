@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Console调试助手</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🔧 Console调试助手</h1>
+  
+  <div class="section">
+    <h2>❌ 错误说明</h2>
+    <div class="error">
+      <p><strong>错误：</strong> Uncaught ReferenceError: statistics is not defined</p>
+      <p><strong>原因：</strong> statistics是Vue组件内部的响应式变量，不能直接在Console中访问</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>✅ 正确的调试方法</h2>
+    
+    <h3>方法1：在Vue DevTools中调试</h3>
+    <div class="success">
+      <ol>
+        <li>安装Vue DevTools浏览器扩展</li>
+        <li>打开开发者工具</li>
+        <li>切换到Vue标签</li>
+        <li>找到Index组件</li>
+        <li>查看statistics变量的值</li>
+      </ol>
+    </div>
+
+    <h3>方法2：在Console中调试Vue实例</h3>
+    <div class="success">
+      <p>在Console中执行以下代码：</p>
+      <pre>
+// 获取Vue应用实例
+const app = document.querySelector('#app').__vue__;
+
+// 或者通过路由获取当前组件
+const currentComponent = window.$nuxt || app;
+
+// 访问组件数据
+console.log('statistics:', currentComponent.$data.statistics);
+      </pre>
+    </div>
+
+    <h3>方法3：直接检查API响应</h3>
+    <div class="success">
+      <p>在Console中执行：</p>
+      <pre>
+// 检查Token
+console.log('Token:', localStorage.getItem('auth_token'));
+
+// 手动调用统计API
+const token = localStorage.getItem('auth_token');
+fetch('http://localhost:8080/api/v1/transactions/statistics?start_date=2025-10-01&end_date=2025-10-31', {
+  headers: { 'Authorization': `Bearer ${token}` }
+}).then(r => r.json()).then(data => {
+  console.log('统计API响应:', data);
+  if (data.code === 0) {
+    console.log('支出总额:', data.data.total_expense);
+    console.log('总收入:', data.data.total_income);
+    console.log('结余:', data.data.balance);
+  }
+});
+      </pre>
+    </div>
+
+    <h3>方法4：检查交易记录</h3>
+    <div class="success">
+      <p>在Console中执行：</p>
+      <pre>
+// 检查交易列表
+const token = localStorage.getItem('auth_token');
+fetch('http://localhost:8080/api/v1/transactions?page=1&page_size=5', {
+  headers: { 'Authorization': `Bearer ${token}` }
+}).then(r => r.json()).then(data => {
+  console.log('交易列表:', data);
+  if (data.code === 0) {
+    data.data.list.forEach(tx => {
+      console.log(`交易${tx.id}:`, {
+        amount: tx.amount,
+        type: tx.type,
+        category: tx.category_name,
+        time: tx.transaction_time,
+        isCurrentMonth: new Date(tx.transaction_time).getMonth() === new Date().getMonth()
+      });
+    });
+  }
+});
+      </pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🔍 快速诊断</h2>
+    <button onclick="quickDiagnosis()">🚀 快速诊断</button>
+    <div id="diagnosisResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>📋 调试步骤</h2>
+    <div class="success">
+      <ol>
+        <li><strong>检查Token：</strong> 确认是否已登录</li>
+        <li><strong>检查API：</strong> 手动调用统计API查看响应</li>
+        <li><strong>检查交易：</strong> 查看交易记录的时间和金额</li>
+        <li><strong>检查时间：</strong> 确认交易是否在当月范围内</li>
+        <li><strong>检查前端：</strong> 确认前端代码是否已更新</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    async function quickDiagnosis() {
+      const el = document.getElementById('diagnosisResult');
+      el.innerHTML = '<div class="warning">⏳ 诊断中...</div>';
+      
+      const results = [];
+      
+      // 1. 检查Token
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        results.push('✅ Token存在');
+      } else {
+        results.push('❌ Token不存在，请先登录');
+        el.innerHTML = '<div class="error">❌ 请先登录</div>';
+        return;
+      }
+      
+      // 2. 检查统计API
+      try {
+        const currentDate = new Date();
+        const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+        
+        const startDate = startOfMonth.toISOString().split('T')[0];
+        const endDate = endOfMonth.toISOString().split('T')[0];
+        
+        const response = await fetch(`http://localhost:8080/api/v1/transactions/statistics?start_date=${startDate}&end_date=${endDate}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        
+        if (data.code === 0) {
+          results.push(`✅ 统计API正常: 支出${data.data.total_expense}元`);
+          
+          if (data.data.total_expense === 0) {
+            results.push('⚠️ 支出为0，可能原因：');
+            results.push('  - 交易记录不在当月范围内');
+            results.push('  - 后端统计逻辑问题');
+          }
+        } else {
+          results.push(`❌ 统计API错误: ${data.message}`);
+        }
+      } catch (error) {
+        results.push(`❌ 统计API请求失败: ${error.message}`);
+      }
+      
+      // 3. 检查交易记录
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions?page=1&page_size=5', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        
+        if (data.code === 0) {
+          const transactions = data.data.list || [];
+          results.push(`✅ 交易记录: ${transactions.length}笔`);
+          
+          transactions.forEach(tx => {
+            const txDate = new Date(tx.transaction_time);
+            const isCurrentMonth = txDate.getMonth() === new Date().getMonth();
+            results.push(`  - ${tx.type}: ${tx.amount}元 (${tx.category_name}) ${isCurrentMonth ? '✅当月' : '❌非当月'}`);
+          });
+        } else {
+          results.push(`❌ 交易API错误: ${data.message}`);
+        }
+      } catch (error) {
+        results.push(`❌ 交易API请求失败: ${error.message}`);
+      }
+      
+      el.innerHTML = '<div class="success">' + results.join('<br>') + '</div>';
+    }
+  </script>
+</body>
+</html>

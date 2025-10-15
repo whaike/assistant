@@ -1,0 +1,27 @@
+# Go
+server/storage/*.db
+server/logs/
+server/uploads/
+server/backups/
+server/vendor/
+
+# Node
+client/node_modules/
+client/dist/
+client/unpackage/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# 敏感信息
+server/config/config.yaml
+*.env
+
+# 系统文件
+.tasks/
+.cursor/
+

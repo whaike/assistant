@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>统计数据调试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>📊 统计数据调试</h1>
+  
+  <div class="section">
+    <h2>1. 检查本地Token</h2>
+    <button onclick="checkToken()">检查Token</button>
+    <div id="tokenResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>2. 测试统计数据API</h2>
+    <button onclick="testStatisticsAPI()">测试统计数据API</button>
+    <div id="statisticsResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>3. 检查交易列表</h2>
+    <button onclick="checkTransactions()">检查交易列表</button>
+    <div id="transactionsResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>4. 手动计算统计</h2>
+    <button onclick="manualCalculate()">手动计算统计</button>
+    <div id="manualResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>5. 强制刷新统计</h2>
+    <button onclick="forceRefresh()">强制刷新统计</button>
+    <div id="refreshResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>6. 解决方案</h2>
+    <div id="solutions"></div>
+  </div>
+
+  <pre id="console"></pre>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    function checkToken() {
+      const el = document.getElementById('tokenResult');
+      const token = localStorage.getItem('auth_token');
+      
+      if (token) {
+        el.innerHTML = '<div class="success">✅ Token存在<br><code>' + token.substring(0, 50) + '...</code></div>';
+        log('Token存在: ' + token.substring(0, 20) + '...');
+      } else {
+        el.innerHTML = '<div class="error">❌ Token不存在，请先登录</div>';
+        log('Token不存在');
+      }
+    }
+
+    async function testStatisticsAPI() {
+      const el = document.getElementById('statisticsResult');
+      el.innerHTML = '<div class="warning">⏳ 测试中...</div>';
+      log('开始测试统计数据API...');
+      
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        el.innerHTML = '<div class="error">❌ 无Token，请先登录</div>';
+        return;
+      }
+      
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions/statistics', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        log('统计数据API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const stats = data.data;
+          el.innerHTML = `
+            <div class="success">
+              <h3>✅ 统计数据API正常</h3>
+              <div class="data-item">
+                <strong>总收入:</strong> ${stats.total_income || 0} 元
+              </div>
+              <div class="data-item">
+                <strong>总支出:</strong> ${stats.total_expense || 0} 元
+              </div>
+              <div class="data-item">
+                <strong>结余:</strong> ${stats.balance || 0} 元
+              </div>
+              <div class="data-item">
+                <strong>交易数量:</strong> ${stats.transaction_count || 0} 笔
+              </div>
+            </div>
+          `;
+          log('统计数据正常');
+        } else {
+          el.innerHTML = `<div class="error">❌ API错误<br>Code: ${data.code}<br>Message: ${data.message}</div>`;
+          log('API错误: ' + data.message);
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('请求失败: ' + error.message);
+      }
+    }
+
+    async function checkTransactions() {
+      const el = document.getElementById('transactionsResult');
+      el.innerHTML = '<div class="warning">⏳ 检查中...</div>';
+      log('开始检查交易列表...');
+      
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        el.innerHTML = '<div class="error">❌ 无Token，请先登录</div>';
+        return;
+      }
+      
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions?page=1&page_size=10', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        log('交易列表API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const transactions = data.data.list || [];
+          let html = '<div class="success"><h3>✅ 交易列表正常</h3>';
+          
+          if (transactions.length > 0) {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            
+            transactions.forEach(tx => {
+              if (tx.type === 'income') {
+                totalIncome += parseFloat(tx.amount);
+              } else if (tx.type === 'expense') {
+                totalExpense += parseFloat(tx.amount);
+              }
+            });
+            
+            html += `
+              <div class="data-item">
+                <strong>总交易数:</strong> ${transactions.length} 笔<br>
+                <strong>计算收入:</strong> ${totalIncome.toFixed(2)} 元<br>
+                <strong>计算支出:</strong> ${totalExpense.toFixed(2)} 元
+              </div>
+            `;
+            
+            transactions.slice(0, 3).forEach(tx => {
+              html += `
+                <div class="data-item">
+                  <strong>${tx.type === 'income' ? '收入' : '支出'}:</strong> ${tx.amount} 元<br>
+                  <strong>分类:</strong> ${tx.category_name || '未分类'}<br>
+                  <strong>时间:</strong> ${new Date(tx.transaction_time).toLocaleString()}
+                </div>
+              `;
+            });
+          } else {
+            html += '<div class="warning">⚠️ 暂无交易记录</div>';
+          }
+          
+          html += '</div>';
+          el.innerHTML = html;
+          log('交易列表正常，共 ' + transactions.length + ' 条记录');
+        } else {
+          el.innerHTML = `<div class="error">❌ API错误<br>Code: ${data.code}<br>Message: ${data.message}</div>`;
+          log('API错误: ' + data.message);
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('请求失败: ' + error.message);
+      }
+    }
+
+    function manualCalculate() {
+      const el = document.getElementById('manualResult');
+      log('开始手动计算统计...');
+      
+      // 检查本地存储的交易数据
+      const transactions = localStorage.getItem('transactions');
+      const statistics = localStorage.getItem('statistics');
+      
+      let html = '<div class="success"><h3>✅ 本地数据检查</h3>';
+      
+      if (statistics) {
+        try {
+          const stats = JSON.parse(statistics);
+          html += `
+            <div class="data-item">
+              <strong>本地统计数据:</strong><br>
+              收入: ${stats.total_income || 0} 元<br>
+              支出: ${stats.total_expense || 0} 元<br>
+              结余: ${stats.balance || 0} 元
+            </div>
+          `;
+        } catch (e) {
+          html += '<div class="error">❌ 本地统计数据解析失败</div>';
+        }
+      } else {
+        html += '<div class="warning">⚠️ 本地无统计数据</div>';
+      }
+      
+      if (transactions) {
+        try {
+          const txList = JSON.parse(transactions);
+          let totalIncome = 0;
+          let totalExpense = 0;
+          
+          txList.forEach(tx => {
+            if (tx.type === 'income') {
+              totalIncome += parseFloat(tx.amount);
+            } else if (tx.type === 'expense') {
+              totalExpense += parseFloat(tx.amount);
+            }
+          });
+          
+          html += `
+            <div class="data-item">
+              <strong>本地交易数据:</strong><br>
+              总交易数: ${txList.length} 笔<br>
+              计算收入: ${totalIncome.toFixed(2)} 元<br>
+              计算支出: ${totalExpense.toFixed(2)} 元<br>
+              计算结余: ${(totalIncome - totalExpense).toFixed(2)} 元
+            </div>
+          `;
+        } catch (e) {
+          html += '<div class="error">❌ 本地交易数据解析失败</div>';
+        }
+      } else {
+        html += '<div class="warning">⚠️ 本地无交易数据</div>';
+      }
+      
+      html += '</div>';
+      el.innerHTML = html;
+    }
+
+    function forceRefresh() {
+      const el = document.getElementById('refreshResult');
+      el.innerHTML = '<div class="warning">⏳ 强制刷新中...</div>';
+      log('开始强制刷新统计数据...');
+      
+      // 清除相关缓存
+      localStorage.removeItem('statistics');
+      localStorage.removeItem('transactions');
+      localStorage.removeItem('categories');
+      
+      log('已清除本地缓存');
+      
+      // 重新加载页面
+      setTimeout(() => {
+        el.innerHTML = '<div class="success">✅ 缓存已清除，页面将重新加载</div>';
+        log('准备重新加载页面...');
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }, 1000);
+    }
+
+    function showSolutions() {
+      const el = document.getElementById('solutions');
+      el.innerHTML = `
+        <div class="success">
+          <h3>🔧 解决方案</h3>
+          <ol>
+            <li><strong>检查API响应：</strong> 点击"测试统计数据API"查看后端返回</li>
+            <li><strong>检查交易数据：</strong> 点击"检查交易列表"确认有交易记录</li>
+            <li><strong>手动计算：</strong> 点击"手动计算统计"对比前后端数据</li>
+            <li><strong>强制刷新：</strong> 点击"强制刷新统计"清除缓存重新加载</li>
+          </ol>
+          <p><strong>如果API返回0：</strong></p>
+          <ul>
+            <li>可能是时间范围问题（只统计当月数据）</li>
+            <li>可能是后端统计逻辑问题</li>
+            <li>需要检查交易记录的创建时间</li>
+          </ul>
+          <p><strong>如果前端显示0：</strong></p>
+          <ul>
+            <li>清除浏览器缓存</li>
+            <li>重新登录</li>
+            <li>检查前端组件的数据绑定</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    // 自动检查
+    window.onload = () => {
+      log('统计数据调试页面加载完成');
+      checkToken();
+      showSolutions();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>问题诊断</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🔍 问题诊断工具</h1>
+  
+  <div class="section">
+    <h2>1. 登录状态检查</h2>
+    <div id="loginStatus"></div>
+    <button onclick="checkLogin()">检查登录状态</button>
+  </div>
+
+  <div class="section">
+    <h2>2. Token状态</h2>
+    <div id="tokenStatus"></div>
+    <button onclick="showToken()">显示Token</button>
+  </div>
+
+  <div class="section">
+    <h2>3. 分类API测试</h2>
+    <div id="apiStatus"></div>
+    <button onclick="testCategories()">测试分类API</button>
+  </div>
+
+  <div class="section">
+    <h2>4. Store状态</h2>
+    <div id="storeStatus"></div>
+    <button onclick="showStore()">显示Store状态</button>
+  </div>
+
+  <div class="section">
+    <h2>5. 操作</h2>
+    <button onclick="clearAll()">清除所有数据</button>
+    <button onclick="reLogin()">重新登录</button>
+    <button onclick="window.location.reload()">刷新页面</button>
+  </div>
+
+  <div class="section">
+    <h2>6. 控制台日志</h2>
+    <pre id="console"></pre>
+  </div>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    function checkLogin() {
+      const token = localStorage.getItem('auth_token');
+      const userInfo = localStorage.getItem('userInfo');
+      const el = document.getElementById('loginStatus');
+      
+      if (token && userInfo) {
+        const user = JSON.parse(userInfo);
+        el.innerHTML = `<div class="success">✅ 已登录<br>用户: ${user.nickname || '未知'}<br>手机: ${user.phone || '未知'}</div>`;
+        log('登录状态：已登录');
+      } else {
+        el.innerHTML = '<div class="error">❌ 未登录或Token已失效</div>';
+        log('登录状态：未登录');
+      }
+    }
+
+    function showToken() {
+      const token = localStorage.getItem('auth_token');
+      const el = document.getElementById('tokenStatus');
+      
+      if (token) {
+        el.innerHTML = `<div class="success">Token存在<br><code>${token.substring(0, 50)}...</code></div>`;
+        log('Token: ' + token.substring(0, 50) + '...');
+      } else {
+        el.innerHTML = '<div class="error">❌ Token不存在</div>';
+        log('Token不存在');
+      }
+    }
+
+    async function testCategories() {
+      const el = document.getElementById('apiStatus');
+      el.innerHTML = '<div class="warning">⏳ 测试中...</div>';
+      log('开始测试分类API...');
+      
+      const token = localStorage.getItem('auth_token');
+      
+      try {
+        // 测试不带Token
+        log('测试1: 不带Token请求');
+        const res1 = await fetch('http://localhost:8080/api/v1/categories');
+        const data1 = await res1.json();
+        log('不带Token结果: ' + JSON.stringify(data1));
+        
+        if (token) {
+          // 测试带Token
+          log('测试2: 带Token请求');
+          const res2 = await fetch('http://localhost:8080/api/v1/categories', {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          const data2 = await res2.json();
+          log('带Token结果: ' + JSON.stringify(data2));
+          
+          if (data2.code === 0) {
+            el.innerHTML = `<div class="success">✅ API正常<br>分类数量: ${data2.data?.length || 0}</div>`;
+          } else {
+            el.innerHTML = `<div class="error">❌ API返回错误<br>Code: ${data2.code}<br>Message: ${data2.message}</div>`;
+          }
+        } else {
+          el.innerHTML = '<div class="error">❌ 无Token，无法测试认证请求</div>';
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('API测试失败: ' + error.message);
+      }
+    }
+
+    function showStore() {
+      const categories = localStorage.getItem('categories');
+      const el = document.getElementById('storeStatus');
+      
+      if (categories) {
+        const cats = JSON.parse(categories);
+        el.innerHTML = `<div class="success">Categories缓存: ${cats.length}个<br><code>${JSON.stringify(cats.slice(0, 3), null, 2)}</code></div>`;
+        log('Categories缓存: ' + cats.length + '个');
+      } else {
+        el.innerHTML = '<div class="warning">⚠️ 无Categories缓存</div>';
+        log('无Categories缓存');
+      }
+    }
+
+    function clearAll() {
+      if (confirm('确定清除所有本地数据？')) {
+        localStorage.clear();
+        sessionStorage.clear();
+        alert('已清除所有数据，请刷新页面');
+        log('已清除所有数据');
+      }
+    }
+
+    function reLogin() {
+      localStorage.clear();
+      window.location.href = '/#/login';
+    }
+
+    // 自动检查
+    window.onload = () => {
+      checkLogin();
+      showToken();
+      showStore();
+    };
+  </script>
+</body>
+</html>
+

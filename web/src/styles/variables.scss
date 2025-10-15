@@ -1,0 +1,77 @@
+/**
+ * 全局样式变量
+ */
+
+/* 颜色变量 */
+$color-primary: #07c160;
+$color-success: #07c160;
+$color-warning: #ff9500;
+$color-error: #ff6b6b;
+
+/* 兼容性别名 */
+$primary-color: $color-primary;
+$success-color: $color-success;
+$warning-color: $color-warning;
+$danger-color: $color-error;
+$info-color: #17a2b8;
+
+/* 文字颜色 */
+$text-color: #333333;
+$text-color-grey: #999999;
+$text-color-light: #cccccc;
+$text-color-placeholder: #cccccc;
+
+/* 背景颜色 */
+$bg-color: #ffffff;
+$bg-color-grey: #f5f5f5;
+$bg-color-hover: #f1f1f1;
+$card-bg: #ffffff;
+
+/* 边框颜色 */
+$border-color: #e5e5e5;
+
+/* 字体大小 */
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-base: 16px;
+$font-size-lg: 18px;
+$font-size-xl: 20px;
+
+/* 兼容性别名 */
+$font-xs: $font-size-xs;
+$font-small: $font-size-xs;
+$font-medium: $font-size-sm;
+$font-large: $font-size-base;
+$font-xl: $font-size-lg;
+$font-xlarge: $font-size-xl;
+$font-xxl: $font-size-xl;
+
+/* 间距 */
+$spacing-xs: 8px;
+$spacing-sm: 12px;
+$spacing-md: 16px;
+$spacing-lg: 20px;
+$spacing-xl: 24px;
+
+/* 兼容性别名 */
+$spacing-small: $spacing-xs;
+$spacing-medium: $spacing-md;
+$spacing-large: $spacing-lg;
+
+/* 圆角 */
+$border-radius-sm: 4px;
+$border-radius-base: 8px;
+$border-radius-lg: 12px;
+$border-radius-circle: 50%;
+
+/* 阴影 */
+$shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+$shadow-base: 0 4px 8px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.15);
+
+/* 兼容性别名 */
+$shadow-md: $shadow-base;
+
+/* TabBar高度 */
+$tabbar-height: 50px;
+

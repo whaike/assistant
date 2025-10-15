@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>错误修复测试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .test-section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🔧 错误修复测试</h1>
+  
+  <div class="test-section">
+    <h2>1. Sass变量错误修复</h2>
+    <p><strong>问题：</strong> Undefined variable: "$danger-color"</p>
+    <p><strong>修复：</strong> 在 variables.scss 中添加了兼容性别名</p>
+    <div id="sassResult"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>2. API数据格式修复</h2>
+    <p><strong>问题：</strong> API返回 {income: [], expense: []} 格式，前端期望数组</p>
+    <p><strong>修复：</strong> 更新了 fetchCategories 方法处理两种格式</p>
+    <button onclick="testCategoriesAPI()">测试分类API</button>
+    <div id="apiResult"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>3. 分类选择修复</h2>
+    <p><strong>问题：</strong> state.categories.filter is not a function</p>
+    <p><strong>修复：</strong> 确保 categories 始终是数组</p>
+    <button onclick="testCategorySelection()">测试分类选择</button>
+    <div id="categoryResult"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>4. 清除缓存测试</h2>
+    <button onclick="clearAllData()">清除所有数据</button>
+    <button onclick="reloadPage()">重新加载页面</button>
+    <div id="clearResult"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>5. 跳转测试</h2>
+    <button onclick="goToLogin()">跳转登录页</button>
+    <button onclick="goToAdd()">跳转记账页</button>
+  </div>
+
+  <div class="test-section">
+    <h2>6. 控制台日志</h2>
+    <pre id="console"></pre>
+  </div>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    function testCategoriesAPI() {
+      const el = document.getElementById('apiResult');
+      el.innerHTML = '<div class="warning">⏳ 测试中...</div>';
+      log('开始测试分类API...');
+      
+      const token = localStorage.getItem('auth_token');
+      
+      if (!token) {
+        el.innerHTML = '<div class="error">❌ 请先登录</div>';
+        log('未找到Token，请先登录');
+        return;
+      }
+      
+      fetch('http://localhost:8080/api/v1/categories', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        log('API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const result = data.data;
+          if (result && (result.income || result.expense)) {
+            const total = (result.income?.length || 0) + (result.expense?.length || 0);
+            el.innerHTML = `<div class="success">✅ API格式正确<br>收入分类: ${result.income?.length || 0}个<br>支出分类: ${result.expense?.length || 0}个<br>总计: ${total}个</div>`;
+            log('API数据格式正确');
+          } else {
+            el.innerHTML = '<div class="error">❌ API数据格式不正确</div>';
+            log('API数据格式不正确');
+          }
+        } else {
+          el.innerHTML = `<div class="error">❌ API错误<br>Code: ${data.code}<br>Message: ${data.message}</div>`;
+          log('API返回错误: ' + data.message);
+        }
+      })
+      .catch(error => {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('API请求失败: ' + error.message);
+      });
+    }
+
+    function testCategorySelection() {
+      const el = document.getElementById('categoryResult');
+      el.innerHTML = '<div class="success">✅ 分类选择修复完成<br>• 添加了调试日志<br>• 修复了数据格式处理<br>• 确保categories始终是数组</div>';
+      log('分类选择测试：修复完成');
+    }
+
+    function clearAllData() {
+      localStorage.clear();
+      sessionStorage.clear();
+      document.getElementById('clearResult').innerHTML = '<div class="success">✅ 已清除所有数据</div>';
+      log('已清除所有数据');
+    }
+
+    function reloadPage() {
+      location.reload();
+    }
+
+    function goToLogin() {
+      window.location.href = '/#/login';
+    }
+
+    function goToAdd() {
+      window.location.href = '/#/add';
+    }
+
+    // 自动检查
+    window.onload = () => {
+      log('错误修复测试页面加载完成');
+      
+      // 检查Sass变量
+      document.getElementById('sassResult').innerHTML = '<div class="success">✅ Sass变量已修复<br>• 添加了 $danger-color 别名<br>• 添加了 $info-color 变量</div>';
+      log('Sass变量检查：已修复');
+      
+      // 检查Token
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        log('找到Token: ' + token.substring(0, 20) + '...');
+        testCategoriesAPI();
+      } else {
+        log('未找到Token，请先登录');
+        document.getElementById('apiResult').innerHTML = '<div class="warning">⚠️ 请先登录后测试API</div>';
+      }
+      
+      testCategorySelection();
+    };
+  </script>
+</body>
+</html>

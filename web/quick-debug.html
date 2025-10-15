@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快速诊断</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .check { margin: 10px 0; padding: 10px; border-radius: 4px; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🔍 快速诊断 - 按钮灰色问题</h1>
+  
+  <div class="check" id="amountCheck">
+    <strong>金额检查：</strong> <span id="amountStatus">检查中...</span>
+  </div>
+  
+  <div class="check" id="categoryCheck">
+    <strong>分类检查：</strong> <span id="categoryStatus">检查中...</span>
+  </div>
+  
+  <div class="check" id="submitCheck">
+    <strong>提交状态：</strong> <span id="submitStatus">检查中...</span>
+  </div>
+  
+  <div style="margin: 20px 0;">
+    <button onclick="refreshCheck()">重新检查</button>
+    <button onclick="goToAddPage()">跳转记账页面</button>
+    <button onclick="clearCache()">清除缓存</button>
+  </div>
+  
+  <div style="margin: 20px 0;">
+    <h3>解决方案：</h3>
+    <div id="solution"></div>
+  </div>
+  
+  <pre id="console"></pre>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    function validateAmount(amount) {
+      const num = parseFloat(amount);
+      return !isNaN(num) && num > 0;
+    }
+
+    function checkSubmitStatus() {
+      log('开始检查提交状态...');
+      
+      // 模拟Vue组件状态
+      let amount = '0';
+      let selectedCategory = null;
+      
+      // 检查localStorage中的状态（如果有的话）
+      const categories = localStorage.getItem('categories');
+      if (categories) {
+        try {
+          const cats = JSON.parse(categories);
+          if (cats.length > 0) {
+            selectedCategory = cats[0].id;
+            log(`找到分类数据，使用第一个分类ID: ${selectedCategory}`);
+          }
+        } catch (e) {
+          log('解析分类数据失败: ' + e.message);
+        }
+      }
+      
+      // 检查金额
+      const amountValid = validateAmount(amount);
+      const amountEl = document.getElementById('amountStatus');
+      const amountCheckEl = document.getElementById('amountCheck');
+      
+      if (amountValid) {
+        amountEl.textContent = '✅ 有效';
+        amountCheckEl.className = 'check success';
+        log('金额验证：通过');
+      } else {
+        amountEl.textContent = '❌ 无效 (当前: "' + amount + '")';
+        amountCheckEl.className = 'check error';
+        log('金额验证：失败 - 金额为 "' + amount + '"');
+      }
+      
+      // 检查分类
+      const categoryValid = !!selectedCategory;
+      const categoryEl = document.getElementById('categoryStatus');
+      const categoryCheckEl = document.getElementById('categoryCheck');
+      
+      if (categoryValid) {
+        categoryEl.textContent = '✅ 已选择 (ID: ' + selectedCategory + ')';
+        categoryCheckEl.className = 'check success';
+        log('分类验证：通过 - ID: ' + selectedCategory);
+      } else {
+        categoryEl.textContent = '❌ 未选择';
+        categoryCheckEl.className = 'check error';
+        log('分类验证：失败 - 未选择分类');
+      }
+      
+      // 检查提交状态
+      const canSubmit = amountValid && categoryValid;
+      const submitEl = document.getElementById('submitStatus');
+      const submitCheckEl = document.getElementById('submitCheck');
+      
+      if (canSubmit) {
+        submitEl.textContent = '✅ 可以提交';
+        submitCheckEl.className = 'check success';
+        log('提交状态：可以提交');
+      } else {
+        submitEl.textContent = '❌ 不能提交';
+        submitCheckEl.className = 'check error';
+        log('提交状态：不能提交');
+      }
+      
+      // 显示解决方案
+      showSolution(amountValid, categoryValid);
+    }
+
+    function showSolution(amountValid, categoryValid) {
+      const solutionEl = document.getElementById('solution');
+      let solutions = [];
+      
+      if (!amountValid) {
+        solutions.push('<div class="error">1. <strong>金额问题：</strong> 请在记账页面输入有效的金额（大于0的数字）</div>');
+      }
+      
+      if (!categoryValid) {
+        solutions.push('<div class="error">2. <strong>分类问题：</strong> 请在记账页面选择一个分类</div>');
+      }
+      
+      if (amountValid && categoryValid) {
+        solutions.push('<div class="success">✅ 所有条件都满足，应该可以提交。如果仍然不能提交，可能是其他问题。</div>');
+      }
+      
+      solutions.push('<div class="warning">3. <strong>其他可能原因：</strong></div>');
+      solutions.push('<ul>');
+      solutions.push('<li>Token过期 - 尝试重新登录</li>');
+      solutions.push('<li>网络问题 - 检查后端服务</li>');
+      solutions.push('<li>浏览器缓存问题 - 尝试清除缓存</li>');
+      solutions.push('</ul>');
+      
+      solutionEl.innerHTML = solutions.join('');
+    }
+
+    function refreshCheck() {
+      log('重新检查...');
+      checkSubmitStatus();
+    }
+
+    function goToAddPage() {
+      window.location.href = '/#/add';
+    }
+
+    function clearCache() {
+      localStorage.clear();
+      sessionStorage.clear();
+      log('已清除所有缓存');
+      checkSubmitStatus();
+    }
+
+    // 页面加载时自动检查
+    window.onload = () => {
+      log('快速诊断页面加载完成');
+      checkSubmitStatus();
+    };
+  </script>
+</body>
+</html>

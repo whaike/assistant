@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>当前问题调试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🔍 当前问题调试</h1>
+  
+  <div class="section">
+    <h2>问题描述</h2>
+    <div class="error">
+      <p><strong>现象：</strong> 交易记录显示"-16.00"（餐饮），但支出总额显示"- 0.00"</p>
+      <p><strong>预期：</strong> 支出总额应该显示"- 16.00"</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>1. 检查交易记录时间</h2>
+    <button onclick="checkTransactionTime()">检查交易时间</button>
+    <div id="timeResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>2. 检查当月时间范围</h2>
+    <button onclick="checkCurrentMonth()">检查当月范围</button>
+    <div id="monthResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>3. 测试统计API（带时间参数）</h2>
+    <button onclick="testStatsWithDate()">测试带日期的统计</button>
+    <div id="statsResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>4. 强制清除缓存</h2>
+    <button onclick="clearAllCache()">清除所有缓存</button>
+    <div id="cacheResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>5. 解决方案</h2>
+    <div id="solutions"></div>
+  </div>
+
+  <pre id="console"></pre>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    async function checkTransactionTime() {
+      const el = document.getElementById('timeResult');
+      el.innerHTML = '<div class="warning">⏳ 检查中...</div>';
+      log('检查交易记录时间...');
+      
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        el.innerHTML = '<div class="error">❌ 无Token，请先登录</div>';
+        return;
+      }
+      
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions?page=1&page_size=5', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        log('交易列表响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const transactions = data.data.list || [];
+          let html = '<div class="success"><h3>✅ 交易记录时间检查</h3>';
+          
+          if (transactions.length > 0) {
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth();
+            const currentYear = currentDate.getFullYear();
+            
+            transactions.forEach(tx => {
+              const txDate = new Date(tx.transaction_time);
+              const txMonth = txDate.getMonth();
+              const txYear = txDate.getFullYear();
+              const isCurrentMonth = (txMonth === currentMonth && txYear === currentYear);
+              
+              html += `
+                <div class="data-item">
+                  <strong>交易ID:</strong> ${tx.id}<br>
+                  <strong>金额:</strong> ${tx.amount} 元 (${tx.type})<br>
+                  <strong>分类:</strong> ${tx.category_name}<br>
+                  <strong>交易时间:</strong> ${tx.transaction_time}<br>
+                  <strong>格式化时间:</strong> ${txDate.toLocaleString()}<br>
+                  <strong>是否当月:</strong> ${isCurrentMonth ? '✅ 是' : '❌ 否'}<br>
+                  <strong>时间范围:</strong> ${txYear}-${String(txMonth + 1).padStart(2, '0')} vs 当前 ${currentYear}-${String(currentMonth + 1).padStart(2, '0')}
+                </div>
+              `;
+            });
+          } else {
+            html += '<div class="warning">⚠️ 暂无交易记录</div>';
+          }
+          
+          html += '</div>';
+          el.innerHTML = html;
+        } else {
+          el.innerHTML = `<div class="error">❌ API错误: ${data.message}</div>`;
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+      }
+    }
+
+    function checkCurrentMonth() {
+      const el = document.getElementById('monthResult');
+      log('检查当月时间范围...');
+      
+      const currentDate = new Date();
+      const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      
+      const startDate = startOfMonth.toISOString().split('T')[0];
+      const endDate = endOfMonth.toISOString().split('T')[0];
+      
+      el.innerHTML = `
+        <div class="success">
+          <h3>✅ 当月时间范围</h3>
+          <div class="data-item">
+            <strong>当前时间:</strong> ${currentDate.toLocaleString()}<br>
+            <strong>当月开始:</strong> ${startOfMonth.toLocaleString()} (${startDate})<br>
+            <strong>当月结束:</strong> ${endOfMonth.toLocaleString()} (${endDate})<br>
+            <strong>月份:</strong> ${currentDate.getFullYear()}年${currentDate.getMonth() + 1}月
+          </div>
+        </div>
+      `;
+    }
+
+    async function testStatsWithDate() {
+      const el = document.getElementById('statsResult');
+      el.innerHTML = '<div class="warning">⏳ 测试中...</div>';
+      
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        el.innerHTML = '<div class="error">❌ 无Token，请先登录</div>';
+        return;
+      }
+      
+      const currentDate = new Date();
+      const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      
+      const startDate = startOfMonth.toISOString().split('T')[0];
+      const endDate = endOfMonth.toISOString().split('T')[0];
+      
+      log(`测试统计API: ${startDate} 到 ${endDate}`);
+      
+      try {
+        const url = `http://localhost:8080/api/v1/transactions/statistics?start_date=${startDate}&end_date=${endDate}`;
+        const response = await fetch(url, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        log('统计API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const stats = data.data;
+          el.innerHTML = `
+            <div class="success">
+              <h3>✅ 当月统计数据</h3>
+              <div class="data-item">
+                <strong>API URL:</strong> ${url}<br>
+                <strong>时间范围:</strong> ${startDate} 到 ${endDate}<br>
+                <strong>总收入:</strong> ${stats.total_income || 0} 元<br>
+                <strong>总支出:</strong> ${stats.total_expense || 0} 元<br>
+                <strong>结余:</strong> ${stats.balance || 0} 元<br>
+                <strong>交易数:</strong> ${stats.transaction_count || 0} 笔
+              </div>
+              ${stats.total_expense === 0 ? '<div class="error">❌ 支出为0，可能的原因：<br>1. 交易记录不在当月范围内<br>2. 后端统计逻辑有问题<br>3. 数据库时间格式问题</div>' : '<div class="success">✅ 统计数据正常</div>'}
+            </div>
+          `;
+        } else {
+          el.innerHTML = `<div class="error">❌ API错误: ${data.message}</div>`;
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+      }
+    }
+
+    function clearAllCache() {
+      const el = document.getElementById('cacheResult');
+      log('清除所有缓存...');
+      
+      // 清除所有相关缓存
+      localStorage.removeItem('statistics');
+      localStorage.removeItem('transactions');
+      localStorage.removeItem('categories');
+      localStorage.removeItem('userInfo');
+      
+      // 清除sessionStorage
+      sessionStorage.clear();
+      
+      el.innerHTML = `
+        <div class="success">
+          <h3>✅ 缓存已清除</h3>
+          <div class="data-item">
+            <strong>已清除:</strong><br>
+            • localStorage.statistics<br>
+            • localStorage.transactions<br>
+            • localStorage.categories<br>
+            • localStorage.userInfo<br>
+            • sessionStorage (全部)<br>
+            <br>
+            <strong>下一步:</strong> 请刷新页面重新加载数据
+          </div>
+          <button onclick="window.location.reload()" style="margin-top: 10px;">🔄 立即刷新页面</button>
+        </div>
+      `;
+      
+      log('缓存清除完成');
+    }
+
+    function showSolutions() {
+      const el = document.getElementById('solutions');
+      el.innerHTML = `
+        <div class="success">
+          <h3>🔧 解决方案</h3>
+          <ol>
+            <li><strong>检查交易时间：</strong> 确认交易记录是否在当月范围内</li>
+            <li><strong>检查API响应：</strong> 验证统计API是否返回正确数据</li>
+            <li><strong>清除缓存：</strong> 清除前端缓存重新加载</li>
+            <li><strong>硬刷新：</strong> 强制刷新浏览器页面</li>
+            <li><strong>重新登录：</strong> 如果仍有问题，尝试重新登录</li>
+          </ol>
+          
+          <h3>🎯 可能的原因</h3>
+          <ul>
+            <li><strong>时间范围问题：</strong> 交易记录可能不在当月范围内</li>
+            <li><strong>缓存问题：</strong> 前端缓存了旧的数据</li>
+            <li><strong>API问题：</strong> 后端统计逻辑可能有bug</li>
+            <li><strong>时区问题：</strong> 服务器和客户端时区不一致</li>
+          </ul>
+          
+          <h3>📋 验证步骤</h3>
+          <ol>
+            <li>点击"检查交易时间" - 确认交易是否在当月</li>
+            <li>点击"测试带日期的统计" - 查看API返回数据</li>
+            <li>点击"清除所有缓存" - 清除前端缓存</li>
+            <li>刷新页面查看是否修复</li>
+          </ol>
+        </div>
+      `;
+    }
+
+    // 自动检查
+    window.onload = () => {
+      log('当前问题调试页面加载完成');
+      checkCurrentMonth();
+      showSolutions();
+    };
+  </script>
+</body>
+</html>

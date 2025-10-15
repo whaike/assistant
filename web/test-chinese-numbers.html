@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中文数字识别测试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🔢 中文数字识别测试</h1>
+  
+  <div class="section">
+    <h2>✅ 修复内容</h2>
+    <div class="success">
+      <h3>新增中文数字支持</h3>
+      <p><strong>问题：</strong> "早餐吃了八块" 无法识别中文数字"八"</p>
+      <p><strong>修复：</strong> 添加中文数字转换功能</p>
+      
+      <h3>支持的语音格式</h3>
+      <ul>
+        <li><strong>阿拉伯数字：</strong> "午餐花了25元" → 25</li>
+        <li><strong>中文数字：</strong> "早餐吃了八块" → 8</li>
+        <li><strong>混合格式：</strong> "花了十二元" → 12</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🎯 测试用例</h2>
+    <div class="success">
+      <h3>中文数字测试</h3>
+      <div class="data-item">
+        <strong>语音内容 → 期望结果</strong><br>
+        "早餐吃了八块" → 8<br>
+        "午餐花了五元" → 5<br>
+        "买咖啡花了三块" → 3<br>
+        "消费了九块钱" → 9<br>
+        "支付了七元" → 7<br>
+        "吃了六块" → 6<br>
+        "花了十元" → 10
+      </div>
+      
+      <h3>阿拉伯数字测试</h3>
+      <div class="data-item">
+        <strong>语音内容 → 期望结果</strong><br>
+        "午餐花了25元" → 25<br>
+        "买咖啡花了18块" → 18<br>
+        "消费了36块钱" → 36<br>
+        "支付了42" → 42<br>
+        "花了12.5元" → 12.5<br>
+        "买书花了28.8块" → 28.8
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🔧 技术实现</h2>
+    <div class="success">
+      <h3>中文数字转换表</h3>
+      <pre>
+const chineseNumbers = {
+  '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
+  '六': 6, '七': 7, '八': 8, '九': 9, '十': 10
+}
+      </pre>
+      
+      <h3>正则表达式模式</h3>
+      <pre>
+// 中文数字模式
+/(一|二|三|四|五|六|七|八|九|十)\s*元/    // "八元"
+/(一|二|三|四|五|六|七|八|九|十)\s*块/    // "八块"
+/吃了(一|二|三|四|五|六|七|八|九|十)/    // "吃了八"
+/花了(一|二|三|四|五|六|七|八|九|十)/    // "花了八"
+/(一|二|三|四|五|六|七|八|九|十)/        // 纯中文数字
+      </pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>📋 测试步骤</h2>
+    <div class="success">
+      <ol>
+        <li><strong>访问记账页面：</strong> http://localhost:5173/#/add</li>
+        <li><strong>切换到语音输入：</strong> 点击"🎤 语音输入"标签</li>
+        <li><strong>测试中文数字：</strong> 说"早餐吃了八块"</li>
+        <li><strong>检查结果：</strong> 应该显示"提取到金额: 8"</li>
+        <li><strong>确认金额：</strong> 点击"确认"按钮</li>
+        <li><strong>验证填充：</strong> 金额应该显示为"8.00"</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🔍 调试信息</h2>
+    <div class="success">
+      <p><strong>在浏览器Console中查看：</strong></p>
+      <ul>
+        <li>语音识别结果: "早餐吃了八块"</li>
+        <li>提取到金额: 8 (原文: 八)</li>
+        <li>语音确认 - 设置金额: 8</li>
+        <li>canSubmit检查结果</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🎉 预期效果</h2>
+    <div class="success">
+      <h3>修复前 ❌</h3>
+      <pre>
+语音识别结果: 早餐吃了八块
+语音确认 - 未提取到金额
+      </pre>
+      
+      <h3>修复后 ✅</h3>
+      <pre>
+语音识别结果: 早餐吃了八块
+提取到金额: 8 (原文: 八)
+语音确认 - 设置金额: 8
+      </pre>
+    </div>
+  </div>
+
+  <script>
+    // 测试中文数字转换
+    function testChineseNumbers() {
+      const chineseNumbers = {
+        '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
+        '六': 6, '七': 7, '八': 8, '九': 9, '十': 10
+      };
+      
+      console.log('中文数字转换测试:');
+      for (const [chinese, arabic] of Object.entries(chineseNumbers)) {
+        console.log(`${chinese} → ${arabic}`);
+      }
+      
+      // 测试正则表达式
+      const testCases = [
+        '早餐吃了八块',
+        '午餐花了五元',
+        '买咖啡花了三块',
+        '消费了九块钱'
+      ];
+      
+      const patterns = [
+        /(一|二|三|四|五|六|七|八|九|十)\s*元/,
+        /(一|二|三|四|五|六|七|八|九|十)\s*块/,
+        /吃了(一|二|三|四|五|六|七|八|九|十)/,
+        /花了(一|二|三|四|五|六|七|八|九|十)/
+      ];
+      
+      console.log('\n正则表达式测试:');
+      testCases.forEach(testCase => {
+        for (const pattern of patterns) {
+          const match = testCase.match(pattern);
+          if (match) {
+            const amountStr = match[1];
+            const amount = chineseNumbers[amountStr];
+            console.log(`"${testCase}" → ${amount} (匹配: ${amountStr})`);
+            break;
+          }
+        }
+      });
+    }
+    
+    // 页面加载时运行测试
+    window.onload = () => {
+      testChineseNumbers();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据显示调试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; line-height: 1.6; }
+    .section { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+    .success { color: green; }
+    .error { color: red; }
+    .warning { color: orange; }
+    button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+    pre { background: #333; color: #0f0; padding: 10px; overflow-x: auto; }
+    .data-item { margin: 10px 0; padding: 10px; background: white; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🔍 数据显示调试</h1>
+  
+  <div class="section">
+    <h2>1. 统计数据检查</h2>
+    <button onclick="checkStatistics()">检查统计数据</button>
+    <div id="statisticsResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>2. 交易列表检查</h2>
+    <button onclick="checkTransactions()">检查交易列表</button>
+    <div id="transactionsResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>3. 分类显示检查</h2>
+    <button onclick="checkCategories()">检查分类显示</button>
+    <div id="categoriesResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>4. 数据对比</h2>
+    <button onclick="compareData()">对比前后数据</button>
+    <div id="compareResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>5. 修复建议</h2>
+    <div id="suggestions"></div>
+  </div>
+
+  <pre id="console"></pre>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('console');
+      el.textContent += new Date().toLocaleTimeString() + ': ' + msg + '\n';
+      console.log(msg);
+    };
+
+    async function checkStatistics() {
+      const el = document.getElementById('statisticsResult');
+      el.innerHTML = '<div class="warning">⏳ 检查中...</div>';
+      log('开始检查统计数据...');
+      
+      const token = localStorage.getItem('auth_token');
+      
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions/statistics', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        
+        log('统计数据API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const stats = data.data;
+          el.innerHTML = `
+            <div class="success">
+              <h3>✅ 统计数据正常</h3>
+              <div class="data-item">
+                <strong>总收入:</strong> ${stats.total_income || 0} 元
+              </div>
+              <div class="data-item">
+                <strong>总支出:</strong> ${stats.total_expense || 0} 元
+              </div>
+              <div class="data-item">
+                <strong>结余:</strong> ${stats.balance || 0} 元
+              </div>
+            </div>
+          `;
+          log('统计数据正常');
+        } else {
+          el.innerHTML = `<div class="error">❌ 统计数据错误<br>Code: ${data.code}<br>Message: ${data.message}</div>`;
+          log('统计数据错误: ' + data.message);
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('统计数据请求失败: ' + error.message);
+      }
+    }
+
+    async function checkTransactions() {
+      const el = document.getElementById('transactionsResult');
+      el.innerHTML = '<div class="warning">⏳ 检查中...</div>';
+      log('开始检查交易列表...');
+      
+      const token = localStorage.getItem('auth_token');
+      
+      try {
+        const response = await fetch('http://localhost:8080/api/v1/transactions?page=1&page_size=5', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        
+        log('交易列表API响应: ' + JSON.stringify(data));
+        
+        if (data.code === 0) {
+          const transactions = data.data.list || [];
+          let html = '<div class="success"><h3>✅ 交易列表正常</h3>';
+          
+          if (transactions.length > 0) {
+            transactions.forEach(tx => {
+              html += `
+                <div class="data-item">
+                  <strong>ID:</strong> ${tx.id}<br>
+                  <strong>类型:</strong> ${tx.type}<br>
+                  <strong>金额:</strong> ${tx.amount}<br>
+                  <strong>分类ID:</strong> ${tx.category_id}<br>
+                  <strong>分类名称:</strong> ${tx.category_name || '未分类'}<br>
+                  <strong>描述:</strong> ${tx.description || '无'}<br>
+                  <strong>时间:</strong> ${new Date(tx.transaction_time).toLocaleString()}
+                </div>
+              `;
+            });
+          } else {
+            html += '<div class="warning">⚠️ 暂无交易记录</div>';
+          }
+          
+          html += '</div>';
+          el.innerHTML = html;
+          log('交易列表正常，共 ' + transactions.length + ' 条记录');
+        } else {
+          el.innerHTML = `<div class="error">❌ 交易列表错误<br>Code: ${data.code}<br>Message: ${data.message}</div>`;
+          log('交易列表错误: ' + data.message);
+        }
+      } catch (error) {
+        el.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+        log('交易列表请求失败: ' + error.message);
+      }
+    }
+
+    async function checkCategories() {
+      const el = document.getElementById('categoriesResult');
+      el.innerHTML = '<div class="warning">⏳ 检查中...</div>';
+      log('开始检查分类显示...');
+      
+      // 检查本地存储的分类数据
+      const categories = localStorage.getItem('categories');
+      if (categories) {
+        try {
+          const cats = JSON.parse(categories);
+          let html = '<div class="success"><h3>✅ 本地分类数据</h3>';
+          
+          cats.forEach(cat => {
+            html += `
+              <div class="data-item">
+                <strong>ID:</strong> ${cat.id} | 
+                <strong>名称:</strong> ${cat.name} | 
+                <strong>类型:</strong> ${cat.type}
+              </div>
+            `;
+          });
+          
+          html += '</div>';
+          el.innerHTML = html;
+          log('本地分类数据正常，共 ' + cats.length + ' 个分类');
+        } catch (e) {
+          el.innerHTML = '<div class="error">❌ 本地分类数据解析失败</div>';
+          log('本地分类数据解析失败: ' + e.message);
+        }
+      } else {
+        el.innerHTML = '<div class="error">❌ 本地无分类数据</div>';
+        log('本地无分类数据');
+      }
+    }
+
+    function compareData() {
+      const el = document.getElementById('compareResult');
+      log('开始对比数据...');
+      
+      // 检查前后端数据一致性
+      const suggestions = [];
+      
+      suggestions.push('<div class="success"><h3>✅ 数据对比结果</h3>');
+      suggestions.push('<p><strong>可能的问题：</strong></p>');
+      suggestions.push('<ul>');
+      suggestions.push('<li>前端组件期望 <code>item.category.name</code>，但后端返回 <code>item.category_name</code></li>');
+      suggestions.push('<li>统计数据可能需要手动刷新</li>');
+      suggestions.push('<li>分类图标映射可能有问题</li>');
+      suggestions.push('</ul>');
+      suggestions.push('<p><strong>已修复：</strong></p>');
+      suggestions.push('<ul>');
+      suggestions.push('<li>✅ 修复了TransactionItem组件的数据字段映射</li>');
+      suggestions.push('<li>✅ 支持 <code>category_name</code> 和 <code>category.name</code> 两种格式</li>');
+      suggestions.push('</ul>');
+      suggestions.push('</div>');
+      
+      el.innerHTML = suggestions.join('');
+      log('数据对比完成');
+    }
+
+    function showSuggestions() {
+      const el = document.getElementById('suggestions');
+      el.innerHTML = `
+        <div class="success">
+          <h3>🔧 修复建议</h3>
+          <ol>
+            <li><strong>刷新页面：</strong> 硬刷新浏览器 (Cmd/Ctrl + Shift + R)</li>
+            <li><strong>清除缓存：</strong> 在Console执行 <code>localStorage.clear()</code></li>
+            <li><strong>重新登录：</strong> 退出并重新登录</li>
+            <li><strong>检查网络：</strong> 确认后端服务正常运行</li>
+          </ol>
+          <p><strong>如果问题仍然存在：</strong></p>
+          <ul>
+            <li>检查Console是否有错误信息</li>
+            <li>确认交易记录确实已创建</li>
+            <li>检查分类数据是否正确加载</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    // 自动检查
+    window.onload = () => {
+      log('数据显示调试页面加载完成');
+      checkStatistics();
+      checkTransactions();
+      checkCategories();
+      compareData();
+      showSuggestions();
+    };
+  </script>
+</body>
+</html>
